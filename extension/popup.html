@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>JobGuard AI</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="brand">
+      <span class="shield">🛡️</span>
+      <div>
+        <div class="brand-name">JobGuard AI</div>
+        <div class="brand-sub">Fake Job Detector</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="api-dot" id="apiDot" title="API status"></div>
+      <button class="icon-btn" id="settingsBtn" title="Settings">⚙</button>
+    </div>
+  </div>
+
+  <!-- Settings panel (hidden by default) -->
+  <div class="settings-panel" id="settingsPanel" style="display:none">
+    <label class="field-label">API Base URL</label>
+    <input id="apiUrl" class="field-input" placeholder="http://localhost:5000">
+    <div class="settings-actions">
+      <button class="btn btn-primary" id="saveBtn">Save</button>
+      <button class="btn btn-ghost" id="openDashBtn">Open Dashboard ↗</button>
+    </div>
+    <div class="status-msg" id="statusMsg"></div>
+  </div>
+
+  <!-- Empty state -->
+  <div class="empty-state" id="emptyState">
+    <div class="empty-icon">🔍</div>
+    <div class="empty-title">No scan yet</div>
+    <div class="empty-desc">Navigate to a job posting on LinkedIn, Indeed, Glassdoor, Naukri, Monster, or ZipRecruiter — it will auto-scan.</div>
+    <button class="btn btn-primary mt" id="rescanBtn">Scan Current Page</button>
+  </div>
+
+  <!-- Result card -->
+  <div class="result" id="resultCard" style="display:none">
+
+    <!-- Verdict row -->
+    <div class="verdict" id="verdictRow">
+      <div class="verdict-left">
+        <div class="verdict-icon" id="verdictIcon">?</div>
+        <div>
+          <div class="verdict-label" id="verdictLabel">—</div>
+          <div class="verdict-risk" id="verdictRisk">—</div>
+        </div>
+      </div>
+      <div class="verdict-score" id="verdictScore">—</div>
+    </div>
+
+    <!-- Meter -->
+    <div class="meter-wrap">
+      <div class="meter">
+        <div class="meter-fill" id="meterFill" style="width:0%"></div>
+        <div class="meter-tick" style="left:30%"></div>
+        <div class="meter-tick" style="left:60%"></div>
+      </div>
+      <div class="meter-labels">
+        <span class="safe">Safe</span>
+        <span class="warn">Suspicious</span>
+        <span class="danger">High Risk</span>
+      </div>
+    </div>
+
+    <!-- Signal bars -->
+    <div class="section-title">Signal Breakdown</div>
+    <div class="signals" id="signals"></div>
+
+    <!-- Keywords -->
+    <div class="section-title" id="kwTitle">Suspicious Keywords</div>
+    <div class="kws" id="kws"></div>
+
+    <!-- Highlighted text -->
+    <div id="hlWrap" style="display:none">
+      <div class="section-title">Highlighted Text</div>
+      <div class="highlight" id="hlBox"></div>
+    </div>
+
+    <!-- Footer row -->
+    <div class="result-footer">
+      <span class="meta" id="metaModel">—</span>
+      <span class="meta" id="metaTime">—</span>
+      <button class="btn btn-ghost sm" id="rescanBtn2">Rescan</button>
+    </div>
+    <div class="meta url-meta" id="metaUrl"></div>
+  </div>
+
+</div>
+<script src="popup.js"></script>
+</body>
+</html>

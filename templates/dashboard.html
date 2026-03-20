@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Fake Job Detection System</title>
+    
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-shield-alt"></i> Fake Job Detector
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/dashboard">Dashboard</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Dashboard Header -->
+    <section class="dashboard-header py-4 bg-primary text-white">
+        <div class="container">
+            <h1 class="mb-0">
+                <i class="fas fa-chart-bar"></i> Admin Dashboard
+            </h1>
+            <p class="mb-0">Real-time fraud detection statistics and analytics</p>
+        </div>
+    </section>
+
+    <!-- Statistics Cards -->
+    <section class="py-5">
+        <div class="container">
+            <!-- Alert Panel + Recent Scans -->
+            <div class="row g-4 mb-4">
+                <div class="col-lg-5">
+                    <div class="card shadow border-0">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="mb-0">
+                                <i class="fas fa-bell"></i> High-Risk Alerts (Live)
+                            </h5>
+                        </div>
+                        <div class="card-body" style="max-height: 360px; overflow:auto;">
+                            <div id="alertsList" class="list-group small"></div>
+                            <div id="alertsEmpty" class="text-muted small">No alerts yet.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-7">
+                    <div class="card shadow border-0">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="mb-0">
+                                <i class="fas fa-list"></i> Recent Scans
+                            </h5>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-sm table-striped mb-0">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th>Time</th>
+                                            <th>Source</th>
+                                            <th>Company</th>
+                                            <th>Prediction</th>
+                                            <th>Risk</th>
+                                            <th>Score</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="recentScansTbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <!-- Total Scans -->
+                <div class="col-md-3">
+                    <div class="card stat-card bg-primary text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="text-uppercase mb-1">Total Scans</h6>
+                                    <h2 class="mb-0" id="totalScans">{{ stats.total_scans }}</h2>
+                                </div>
+                                <i class="fas fa-search fa-3x opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fake Jobs -->
+                <div class="col-md-3">
+                    <div class="card stat-card bg-danger text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="text-uppercase mb-1">Fake Jobs</h6>
+                                    <h2 class="mb-0" id="fakeJobs">{{ stats.fake_jobs }}</h2>
+                                </div>
+                                <i class="fas fa-times-circle fa-3x opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Real Jobs -->
+                <div class="col-md-3">
+                    <div class="card stat-card bg-success text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="text-uppercase mb-1">Real Jobs</h6>
+                                    <h2 class="mb-0" id="realJobs">{{ stats.real_jobs }}</h2>
+                                </div>
+                                <i class="fas fa-check-circle fa-3x opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Suspicious Jobs -->
+                <div class="col-md-3">
+                    <div class="card stat-card bg-warning text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="text-uppercase mb-1">Suspicious</h6>
+                                    <h2 class="mb-0" id="suspiciousJobs">{{ stats.suspicious_jobs }}</h2>
+                                </div>
+                                <i class="fas fa-exclamation-triangle fa-3x opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="row g-4 mt-4">
+                <!-- Pie Chart -->
+                <div class="col-lg-6">
+                    <div class="card shadow">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">
+                                <i class="fas fa-chart-pie"></i> Detection Distribution
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="pieChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bar Chart -->
+                <div class="col-lg-6">
+                    <div class="card shadow">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">
+                                <i class="fas fa-chart-bar"></i> Job Status Comparison
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="barChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Advanced Analytics Row -->
+            <div class="row g-4 mt-4">
+                <!-- Daily Scan Activity -->
+                <div class="col-lg-8">
+                    <div class="card shadow">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">
+                                <i class="fas fa-calendar-day"></i> Daily Scan Activity (Last 14 Days)
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="dailyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Risk Level Distribution -->
+                <div class="col-lg-4">
+                    <div class="card shadow">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">
+                                <i class="fas fa-shield-virus"></i> Risk Level Distribution
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="riskChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fraud Detection Rate -->
+            <div class="row g-4 mt-4">
+                <div class="col-lg-12">
+                    <div class="card shadow">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">
+                                <i class="fas fa-bullseye"></i> Fraud Detection Rate
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                    <div class="text-muted">Percentage of scans classified as FAKE JOB</div>
+                                    <div class="display-6 fw-bold" id="fraudRateText">0%</div>
+                                </div>
+                                <div style="width: 55%;">
+                                    <div class="progress" style="height: 28px;">
+                                        <div class="progress-bar bg-danger progress-bar-striped" id="fraudRateBar" role="progressbar" style="width:0%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Average Fraud Probability -->
+            <div class="row g-4 mt-4">
+                <div class="col-lg-12">
+                    <div class="card shadow">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">
+                                <i class="fas fa-percentage"></i> Average Fraud Probability
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="progress" style="height: 40px;">
+                                <div 
+                                    class="progress-bar bg-info progress-bar-striped" 
+                                    role="progressbar" 
+                                    style="width: {{ stats.avg_probability }}%"
+                                >
+                                    <span style="font-size: 1.2rem;">{{ stats.avg_probability }}%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top Keywords + Model Info + Export -->
+            <div class="row g-4 mt-4">
+                <div class="col-lg-6">
+                    <div class="card shadow">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-tags"></i> Top Suspicious Keywords</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="keywordsChart" height="220"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-3">
+                    <div class="card shadow h-100">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0"><i class="fas fa-microchip"></i> Model Info</h5>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-unstyled mb-0" id="modelInfoList">
+                                <li class="mb-2"><strong>Status:</strong> <span id="miStatus" class="badge bg-secondary">Loading...</span></li>
+                                <li class="mb-2"><strong>Class:</strong> <span id="miClass">—</span></li>
+                                <li class="mb-2"><strong>Accuracy:</strong> <span id="miAccuracy">—</span></li>
+                                <li class="mb-2"><strong>F1 Score:</strong> <span id="miF1">—</span></li>
+                                <li class="mb-2"><strong>Trained:</strong> <span id="miDate">—</span></li>
+                                <li><strong>Samples:</strong> <span id="miSamples">—</span></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-3">
+                    <div class="card shadow h-100">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0"><i class="fas fa-download"></i> Export Data</h5>
+                        </div>
+                        <div class="card-body d-flex flex-column gap-2">
+                            <a href="/api/export/csv" class="btn btn-success w-100">
+                                <i class="fas fa-file-csv me-1"></i> Export All Scans (CSV)
+                            </a>
+                            <a href="/api/export/csv?risk_level=HIGH+SCAM+RISK" class="btn btn-danger w-100">
+                                <i class="fas fa-triangle-exclamation me-1"></i> Export High-Risk Only
+                            </a>
+                            <a href="/api/export/csv?risk_level=SUSPICIOUS" class="btn btn-warning w-100">
+                                <i class="fas fa-exclamation-circle me-1"></i> Export Suspicious Only
+                            </a>
+                            <a href="/api/keywords/top?limit=30" target="_blank" class="btn btn-outline-secondary w-100">
+                                <i class="fas fa-key me-1"></i> Top Keywords (JSON)
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Status -->
+            <div class="row g-4 mt-4">
+                <div class="col-lg-12">
+                    <div class="card shadow">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">
+                                <i class="fas fa-server"></i> System Status
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="status-item">
+                                        <i class="fas fa-check-circle text-success fa-2x"></i>
+                                        <div class="ms-3">
+                                            <h6>ML Model</h6>
+                                            <p class="mb-0 text-success" id="sysModelStatus">Active</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="status-item">
+                                        <i class="fas fa-check-circle text-success fa-2x"></i>
+                                        <div class="ms-3">
+                                            <h6>API Server</h6>
+                                            <p class="mb-0 text-success">Running</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="status-item">
+                                        <i class="fas fa-check-circle text-success fa-2x"></i>
+                                        <div class="ms-3">
+                                            <h6>Database</h6>
+                                            <p class="mb-0 text-success">Connected</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-white py-4">
+        <div class="container text-center">
+            <p class="mb-0">
+                <i class="fas fa-shield-alt"></i> Fake Job Detection System &copy; 2024
+            </p>
+            <p class="mb-0">
+                <small>Powered by Machine Learning & Natural Language Processing</small>
+            </p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // Chart data from Flask
+        const stats = {
+            total_scans: {{ stats.total_scans }},
+            fake_jobs: {{ stats.fake_jobs }},
+            real_jobs: {{ stats.real_jobs }},
+            suspicious_jobs: {{ stats.suspicious_jobs }},
+            avg_probability: {{ stats.avg_probability }}
+        };
+
+        // Pie Chart
+        const pieCtx = document.getElementById('pieChart').getContext('2d');
+        new Chart(pieCtx, {
+            type: 'pie',
+            data: {
+                labels: ['Fake Jobs', 'Real Jobs', 'Suspicious'],
+                datasets: [{
+                    data: [stats.fake_jobs, stats.real_jobs, stats.suspicious_jobs],
+                    backgroundColor: [
+                        'rgba(220, 53, 69, 0.8)',
+                        'rgba(25, 135, 84, 0.8)',
+                        'rgba(255, 193, 7, 0.8)'
+                    ],
+                    borderColor: [
+                        'rgba(220, 53, 69, 1)',
+                        'rgba(25, 135, 84, 1)',
+                        'rgba(255, 193, 7, 1)'
+                    ],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+
+        // Bar Chart
+        const barCtx = document.getElementById('barChart').getContext('2d');
+        new Chart(barCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Fake Jobs', 'Real Jobs', 'Suspicious'],
+                datasets: [{
+                    label: 'Number of Jobs',
+                    data: [stats.fake_jobs, stats.real_jobs, stats.suspicious_jobs],
+                    backgroundColor: [
+                        'rgba(220, 53, 69, 0.8)',
+                        'rgba(25, 135, 84, 0.8)',
+                        'rgba(255, 193, 7, 0.8)'
+                    ],
+                    borderColor: [
+                        'rgba(220, 53, 69, 1)',
+                        'rgba(25, 135, 84, 1)',
+                        'rgba(255, 193, 7, 1)'
+                    ],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+
+        // Auto-refresh statistics every 30 seconds
+        setInterval(async () => {
+            try {
+                const response = await fetch('/api/statistics');
+                const data = await response.json();
+                
+                document.getElementById('totalScans').textContent = data.total_scans;
+                document.getElementById('fakeJobs').textContent = data.fake_jobs;
+                document.getElementById('realJobs').textContent = data.real_jobs;
+                document.getElementById('suspiciousJobs').textContent = data.suspicious_jobs;
+            } catch (error) {
+                console.error('Error refreshing statistics:', error);
+            }
+        }, 30000);
+
+        // Advanced analytics
+        let dailyChart, riskChart;
+
+        async function loadAnalytics() {
+            const resp = await fetch('/api/analytics?days=14');
+            const a = await resp.json();
+
+            // Fraud detection rate
+            const rate = a.fraud_detection_rate_pct || 0;
+            const rateText = document.getElementById('fraudRateText');
+            const rateBar = document.getElementById('fraudRateBar');
+            if (rateText) rateText.textContent = `${rate}%`;
+            if (rateBar) rateBar.style.width = `${Math.max(0, Math.min(100, rate))}%`;
+
+            // Daily chart
+            const dctx = document.getElementById('dailyChart').getContext('2d');
+            if (dailyChart) dailyChart.destroy();
+            dailyChart = new Chart(dctx, {
+                type: 'line',
+                data: {
+                    labels: (a.daily_scan_activity && a.daily_scan_activity.labels) ? a.daily_scan_activity.labels : [],
+                    datasets: [{
+                        label: 'Scans per day',
+                        data: (a.daily_scan_activity && a.daily_scan_activity.counts) ? a.daily_scan_activity.counts : [],
+                        borderColor: 'rgba(13, 110, 253, 0.9)',
+                        backgroundColor: 'rgba(13, 110, 253, 0.15)',
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: true }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+
+            // Risk distribution chart
+            const rctx = document.getElementById('riskChart').getContext('2d');
+            const dist = a.risk_level_distribution || {};
+            const labels = Object.keys(dist);
+            const values = labels.map(k => dist[k]);
+            if (riskChart) riskChart.destroy();
+            riskChart = new Chart(rctx, {
+                type: 'doughnut',
+                data: {
+                    labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: [
+                            'rgba(25, 135, 84, 0.85)',  // SAFE
+                            'rgba(255, 193, 7, 0.85)',  // SUSPICIOUS
+                            'rgba(220, 53, 69, 0.85)',  // HIGH SCAM RISK
+                            'rgba(108, 117, 125, 0.85)' // UNKNOWN/other
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        loadAnalytics();
+        setInterval(() => {
+            loadAnalytics().catch(err => console.error('Error refreshing analytics:', err));
+        }, 30000);
+
+        function badgeForRisk(risk) {
+            if (risk === 'HIGH SCAM RISK') return 'bg-danger';
+            if (risk === 'SUSPICIOUS') return 'bg-warning text-dark';
+            if (risk === 'SAFE') return 'bg-success';
+            return 'bg-secondary';
+        }
+
+        function badgeForPrediction(p) {
+            if (p === 'FAKE JOB') return 'bg-danger';
+            if (p === 'SUSPICIOUS' || p === 'SUSPICIOUS JOB') return 'bg-warning text-dark';
+            if (p === 'REAL JOB') return 'bg-success';
+            return 'bg-secondary';
+        }
+
+        async function loadRecentScans() {
+            const resp = await fetch('/api/scans?limit=30');
+            const data = await resp.json();
+            const items = data.items || [];
+
+            const tbody = document.getElementById('recentScansTbody');
+            if (tbody) {
+                tbody.innerHTML = '';
+                items.slice(0, 20).forEach(it => {
+                    const tr = document.createElement('tr');
+                    const ts = (it.timestamp || '').replace('T', ' ').slice(0, 19);
+                    const score = (typeof it.fraud_probability === 'number') ? Math.round(it.fraud_probability * 100) : (it.probability_pct || 0);
+                    tr.innerHTML = `
+                      <td class="text-muted">${ts}</td>
+                      <td><span class="badge bg-info text-dark">${it.source || 'web'}</span></td>
+                      <td>${(it.company || '').slice(0, 26)}</td>
+                      <td><span class="badge ${badgeForPrediction(it.prediction)}">${it.prediction || '—'}</span></td>
+                      <td><span class="badge ${badgeForRisk(it.risk_level)}">${it.risk_level || '—'}</span></td>
+                      <td class="fw-bold">${score}%</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            const alerts = items.filter(it => it.risk_level === 'HIGH SCAM RISK' || it.prediction === 'FAKE JOB').slice(0, 12);
+            const alertsList = document.getElementById('alertsList');
+            const alertsEmpty = document.getElementById('alertsEmpty');
+            if (alertsList) {
+                alertsList.innerHTML = '';
+                alerts.forEach(a => {
+                    const el = document.createElement('a');
+                    el.className = 'list-group-item list-group-item-action d-flex justify-content-between align-items-start';
+                    el.href = a.url || '#';
+                    el.target = '_blank';
+                    const score = (typeof a.fraud_probability === 'number') ? Math.round(a.fraud_probability * 100) : (a.probability_pct || 0);
+                    el.innerHTML = `
+                      <div class="me-2">
+                        <div class="fw-bold"><i class="fas fa-triangle-exclamation text-danger"></i> ${a.title || a.company || 'High-risk scan'}</div>
+                        <div class="text-muted">${(a.company || 'Unknown company')} • ${a.source || 'web'} • ${a.timestamp || ''}</div>
+                        <div class="text-muted">Keywords: ${(a.suspicious_keywords || []).slice(0, 4).join(', ')}</div>
+                      </div>
+                      <span class="badge bg-danger rounded-pill">${score}%</span>
+                    `;
+                    alertsList.appendChild(el);
+                });
+            }
+            if (alertsEmpty) alertsEmpty.style.display = alerts.length ? 'none' : 'block';
+        }
+
+        loadRecentScans();
+        setInterval(() => {
+            loadRecentScans().catch(err => console.error('Error refreshing scans feed:', err));
+        }, 15000);
+
+        // Model info
+        async function loadModelInfo() {
+            try {
+                const r = await fetch('/api/model/info');
+                const d = await r.json();
+                const el = (id) => document.getElementById(id);
+                if (el('miStatus')) {
+                    el('miStatus').textContent = d.model_loaded ? 'Loaded' : 'Not Loaded';
+                    el('miStatus').className = 'badge ' + (d.model_loaded ? 'bg-success' : 'bg-danger');
+                }
+                if (el('miClass'))    el('miClass').textContent    = d.model_class || d.model_name || '—';
+                if (el('miAccuracy')) el('miAccuracy').textContent = d.accuracy ? (d.accuracy * 100).toFixed(1) + '%' : '—';
+                if (el('miF1'))       el('miF1').textContent       = d.f1_score  ? (d.f1_score  * 100).toFixed(1) + '%' : '—';
+                if (el('miDate'))     el('miDate').textContent     = d.trained_at ? d.trained_at.slice(0, 10) : '—';
+                if (el('miSamples'))  el('miSamples').textContent  = d.training_samples || '—';
+                if (el('sysModelStatus')) {
+                    el('sysModelStatus').textContent = d.model_loaded ? 'Active' : 'Not Loaded';
+                    el('sysModelStatus').className = d.model_loaded ? 'mb-0 text-success' : 'mb-0 text-danger';
+                }
+            } catch(e) { console.error('Model info error:', e); }
+        }
+        loadModelInfo();
+
+        // Top keywords chart
+        let kwChart;
+        async function loadKeywordsChart() {
+            try {
+                const r = await fetch('/api/keywords/top?limit=12');
+                const d = await r.json();
+                const items = d.top_keywords || [];
+                const labels = items.map(x => x.keyword);
+                const values = items.map(x => x.count);
+                const ctx = document.getElementById('keywordsChart');
+                if (!ctx) return;
+                if (kwChart) kwChart.destroy();
+                kwChart = new Chart(ctx.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: [{
+                            label: 'Occurrences',
+                            data: values,
+                            backgroundColor: 'rgba(220,53,69,0.75)',
+                            borderColor: 'rgba(220,53,69,1)',
+                            borderWidth: 1,
+                            borderRadius: 4,
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        plugins: { legend: { display: false } },
+                        scales: { x: { beginAtZero: true } }
+                    }
+                });
+            } catch(e) { console.error('Keywords chart error:', e); }
+        }
+        loadKeywordsChart();
+        setInterval(loadKeywordsChart, 60000);
+    </script>
+</body>
+</html>

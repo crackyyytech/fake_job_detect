@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>JobGuard AI — Architecture Diagram</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f0f1a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, #818cf8, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #64748b;
+      font-size: .9rem;
+      margin-bottom: 40px;
+    }
+
+    .diagram {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      align-items: center;
+    }
+
+    /* ── Row ── */
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+    }
+
+    /* ── Node ── */
+    .node {
+      border-radius: 14px;
+      padding: 14px 18px;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.1);
+      min-width: 130px;
+      position: relative;
+      transition: transform .2s, box-shadow .2s;
+      cursor: default;
+    }
+    .node:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 28px rgba(0,0,0,.5);
+    }
+
+    .node .icon { font-size: 1.6rem; margin-bottom: 6px; }
+    .node .label { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; opacity: .7; }
+    .node .name  { font-size: .92rem; font-weight: 800; margin-top: 2px; }
+    .node .desc  { font-size: .72rem; color: #94a3b8; margin-top: 4px; line-height: 1.4; }
+
+    /* Colors */
+    .c-blue    { background: rgba(99,102,241,.18);  border-color: rgba(99,102,241,.5);  }
+    .c-purple  { background: rgba(168,85,247,.18);  border-color: rgba(168,85,247,.5);  }
+    .c-green   { background: rgba(34,197,94,.15);   border-color: rgba(34,197,94,.45);  }
+    .c-red     { background: rgba(239,68,68,.15);   border-color: rgba(239,68,68,.45);  }
+    .c-yellow  { background: rgba(245,158,11,.15);  border-color: rgba(245,158,11,.45); }
+    .c-cyan    { background: rgba(56,189,248,.15);  border-color: rgba(56,189,248,.45); }
+    .c-gray    { background: rgba(100,116,139,.18); border-color: rgba(100,116,139,.5); }
+    .c-orange  { background: rgba(249,115,22,.15);  border-color: rgba(249,115,22,.45); }
+
+    /* ── Arrow ── */
+    .arrow-down {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      margin: 2px 0;
+    }
+    .arrow-down .line {
+      width: 2px;
+      height: 28px;
+      background: linear-gradient(to bottom, rgba(99,102,241,.6), rgba(168,85,247,.6));
+    }
+    .arrow-down .tip {
+      width: 0; height: 0;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-top: 8px solid rgba(168,85,247,.7);
+    }
+
+    .arrow-right {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      flex-shrink: 0;
+    }
+    .arrow-right .line {
+      height: 2px;
+      width: 20px;
+      background: linear-gradient(to right, rgba(99,102,241,.6), rgba(168,85,247,.6));
+    }
+    .arrow-right .tip {
+      width: 0; height: 0;
+      border-top: 6px solid transparent;
+      border-bottom: 6px solid transparent;
+      border-left: 8px solid rgba(168,85,247,.7);
+    }
+
+    /* ── Section label ── */
+    .section-label {
+      font-size: .7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #475569;
+      margin: 6px 0 2px;
+      text-align: center;
+    }
+
+    /* ── Divider ── */
+    .divider {
+      width: 80%;
+      height: 1px;
+      background: rgba(255,255,255,.06);
+      margin: 10px auto;
+    }
+
+    /* ── Wide row for signal engine ── */
+    .signal-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .signal-node {
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,.08);
+      min-width: 110px;
+      font-size: .75rem;
+    }
+    .signal-node .sn-icon { font-size: 1.1rem; margin-bottom: 4px; }
+    .signal-node .sn-name { font-weight: 700; font-size: .75rem; }
+    .signal-node .sn-desc { color: #64748b; font-size: .68rem; margin-top: 2px; }
+
+    /* ── Output row ── */
+    .output-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .out-node {
+      border-radius: 12px;
+      padding: 12px 16px;
+      text-align: center;
+      min-width: 120px;
+      font-size: .8rem;
+      font-weight: 700;
+    }
+
+    .out-real       { background: rgba(34,197,94,.2);  border: 1px solid rgba(34,197,94,.5);  color: #86efac; }
+    .out-suspicious { background: rgba(245,158,11,.2); border: 1px solid rgba(245,158,11,.5); color: #fde68a; }
+    .out-fake       { background: rgba(239,68,68,.2);  border: 1px solid rgba(239,68,68,.5);  color: #fca5a5; }
+
+    /* ── Legend ── */
+    .legend {
+      max-width: 1100px;
+      margin: 40px auto 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: .78rem;
+      color: #94a3b8;
+    }
+    .legend-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+    }
+
+    /* ── Tech stack row ── */
+    .tech-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 30px;
+    }
+    .tech-pill {
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: .78rem;
+      color: #94a3b8;
+    }
+    .tech-pill b { color: #c7d2fe; }
+  </style>
+</head>
+<body>
+
+<h1>JobGuard AI — System Architecture</h1>
+<p class="subtitle">Fake Job & Scam Detection System · Machine Learning + NLP + Real-time Risk Engine</p>
+
+<div class="diagram">
+
+  <!-- ── Layer 1: Input Sources ── -->
+  <div class="section-label">Input Sources</div>
+  <div class="row">
+    <div class="node c-blue">
+      <div class="icon">🌐</div>
+      <div class="label">Web UI</div>
+      <div class="name">Browser</div>
+      <div class="desc">Paste / Structured<br>/ Batch tabs</div>
+    </div>
+    <div class="arrow-right"><div class="line"></div><div class="tip"></div></div>
+    <div class="node c-purple">
+      <div class="icon">🧩</div>
+      <div class="label">Extension</div>
+      <div class="name">Chrome Plugin</div>
+      <div class="desc">LinkedIn · Indeed<br>Glassdoor · Naukri</div>
+    </div>
+    <div class="arrow-right"><div class="line"></div><div class="tip"></div></div>
+    <div class="node c-cyan">
+      <div class="icon">⚡</div>
+      <div class="label">REST API</div>
+      <div class="name">Direct API</div>
+      <div class="desc">/scan-job<br>/api/batch-scan</div>
+    </div>
+  </div>
+
+  <div class="arrow-down"><div class="line"></div><div class="tip"></div></div>
+
+  <!-- ── Layer 2: Flask Backend ── -->
+  <div class="section-label">Backend — Flask API Server</div>
+  <div class="row">
+    <div class="node c-gray" style="min-width:420px;">
+      <div class="icon">🐍</div>
+      <div class="label">Python · Flask</div>
+      <div class="name">app.py — REST API Gateway</div>
+      <div class="desc">
+        /scan-job &nbsp;·&nbsp; /api/batch-scan &nbsp;·&nbsp; /api/analyze<br>
+        /api/statistics &nbsp;·&nbsp; /api/analytics &nbsp;·&nbsp; /api/export/csv<br>
+        /api/keywords/top &nbsp;·&nbsp; /api/model/info &nbsp;·&nbsp; /api/health
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-down"><div class="line"></div><div class="tip"></div></div>
+
+  <!-- ── Layer 3: Preprocessing ── -->
+  <div class="section-label">NLP Preprocessing — preprocess.py</div>
+  <div class="row">
+    <div class="node c-blue">
+      <div class="icon">🔡</div>
+      <div class="label">Step 1</div>
+      <div class="name">Clean Text</div>
+      <div class="desc">Lowercase · URLs<br>HTML · Punctuation</div>
+    </div>
+    <div class="arrow-right"><div class="line"></div><div class="tip"></div></div>
+    <div class="node c-blue">
+      <div class="icon">✂️</div>
+      <div class="label">Step 2</div>
+      <div class="name">Tokenize</div>
+      <div class="desc">NLTK word_tokenize<br>Stopword removal</div>
+    </div>
+    <div class="arrow-right"><div class="line"></div><div class="tip"></div></div>
+    <div class="node c-blue">
+      <div class="icon">🌿</div>
+      <div class="label">Step 3</div>
+      <div class="name">Lemmatize</div>
+      <div class="desc">WordNet<br>Lemmatizer</div>
+    </div>
+    <div class="arrow-right"><div class="line"></div><div class="tip"></div></div>
+    <div class="node c-blue">
+      <div class="icon">📊</div>
+      <div class="label">Step 4</div>
+      <div class="name">TF-IDF</div>
+      <div class="desc">vectorizer.pkl<br>Feature matrix</div>
+    </div>
+  </div>
+
+  <div class="arrow-down"><div class="line"></div><div class="tip"></div></div>
+
+  <!-- ── Layer 4: ML Model ── -->
+  <div class="section-label">Machine Learning Model — predict.py</div>
+  <div class="row">
+    <div class="node c-purple" style="min-width:340px;">
+      <div class="icon">🤖</div>
+      <div class="label">model.pkl · Scikit-learn</div>
+      <div class="name">Logistic Regression Classifier</div>
+      <div class="desc">
+        Trained on Kaggle Fake Job Postings dataset<br>
+        Outputs: prediction (0/1) + fraud_probability (0–1)
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-down"><div class="line"></div><div class="tip"></div></div>
+
+  <!-- ── Layer 5: Risk Engine ── -->
+  <div class="section-label">5-Signal Risk Engine — risk_engine.py</div>
+  <div class="signal-row">
+    <div class="signal-node c-red">
+      <div class="sn-icon">🚩</div>
+      <div class="sn-name">Keyword Anomaly</div>
+      <div class="sn-desc">50+ scam phrases<br>pattern matching</div>
+    </div>
+    <div class="signal-node c-yellow">
+      <div class="sn-icon">💰</div>
+      <div class="sn-name">Salary Outlier</div>
+      <div class="sn-desc">Annual estimate<br>unrealistic pay</div>
+    </div>
+    <div class="signal-node c-orange">
+      <div class="sn-icon">📧</div>
+      <div class="sn-name">Email Domain</div>
+      <div class="sn-desc">Free/risky domains<br>TLD analysis</div>
+    </div>
+    <div class="signal-node c-green">
+      <div class="sn-icon">🏢</div>
+      <div class="sn-name">Company Trust</div>
+      <div class="sn-desc">Known brands<br>name heuristics</div>
+    </div>
+    <div class="signal-node c-cyan">
+      <div class="sn-icon">🔤</div>
+      <div class="sn-name">Text Style</div>
+      <div class="sn-desc">CAPS · exclamations<br>money symbols</div>
+    </div>
+  </div>
+
+  <div class="arrow-down"><div class="line"></div><div class="tip"></div></div>
+
+  <!-- ── Layer 6: Weighted Ensemble ── -->
+  <div class="section-label">Weighted Ensemble Scoring</div>
+  <div class="row">
+    <div class="node c-purple" style="min-width:420px;">
+      <div class="icon">⚖️</div>
+      <div class="label">Ensemble</div>
+      <div class="name">Adjusted Fraud Probability</div>
+      <div class="desc">
+        ML score + (22% keyword + 18% salary + 18% email + 10% company + 12% text)<br>
+        Trusted company discount applied · Clamped 0–100%
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-down"><div class="line"></div><div class="tip"></div></div>
+
+  <!-- ── Layer 7: Output ── -->
+  <div class="section-label">Prediction Output</div>
+  <div class="output-row">
+    <div class="out-node out-real">✅ REAL JOB<br><small>0–30% score</small></div>
+    <div class="out-node out-suspicious">⚡ SUSPICIOUS<br><small>30–60% score</small></div>
+    <div class="out-node out-fake">⚠️ FAKE JOB<br><small>60–100% score</small></div>
+  </div>
+
+  <div class="arrow-down"><div class="line"></div><div class="tip"></div></div>
+
+  <!-- ── Layer 8: Storage + Dashboard ── -->
+  <div class="section-label">Storage & Analytics</div>
+  <div class="row">
+    <div class="node c-gray">
+      <div class="icon">🗄️</div>
+      <div class="label">SQLite</div>
+      <div class="name">database.db</div>
+      <div class="desc">Scans · signals<br>keywords · history</div>
+    </div>
+    <div class="arrow-right"><div class="line"></div><div class="tip"></div></div>
+    <div class="node c-blue">
+      <div class="icon">📈</div>
+      <div class="label">Dashboard</div>
+      <div class="name">Admin Panel</div>
+      <div class="desc">Chart.js charts<br>live alerts feed</div>
+    </div>
+    <div class="arrow-right"><div class="line"></div><div class="tip"></div></div>
+    <div class="node c-green">
+      <div class="icon">📥</div>
+      <div class="label">Export</div>
+      <div class="name">CSV Export</div>
+      <div class="desc">All scans<br>filtered by risk</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Tech Stack -->
+<div class="tech-row">
+  <span class="tech-pill"><b>Python 3</b> · Flask</span>
+  <span class="tech-pill"><b>Scikit-learn</b> · Logistic Regression</span>
+  <span class="tech-pill"><b>NLTK</b> · TF-IDF</span>
+  <span class="tech-pill"><b>SQLite</b> · Database</span>
+  <span class="tech-pill"><b>Bootstrap 5</b> · Chart.js</span>
+  <span class="tech-pill"><b>Chrome Extension</b> · MV3</span>
+  <span class="tech-pill"><b>Kaggle Dataset</b> · 17,880 jobs</span>
+</div>
+
+<!-- Legend -->
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#6366f1"></div>Frontend / API</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#a855f7"></div>ML Core</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#22c55e"></div>Safe / Trust</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div>Risk Signal</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>Warning Signal</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#38bdf8"></div>Data / Storage</div>
+</div>
+
+</body>
+</html>
