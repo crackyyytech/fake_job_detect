@@ -230,7 +230,41 @@ class TextPreprocessor:
         currency = None
         if 'inr' in s or 'rs' in s or 'rupee' in s:
             currency = 'INR'
-        elif 'usd' in s or '$' in salary_text:
+        elif 'usd' in s or '$' in salary_text or 'dollar' in s:
+            currency = 'USD'
+        elif 'eur' in s or '€' in salary_text:
+            currency = 'EUR'
+        elif 'gbp' in s or '£' in salary_text:
+            currency = 'GBP'
+        raw_nums = []
+        lpa_pat = re.compile(r'(\d+(?:\.\d+)?)\s*(lpa|lac|lakh|lakhs)')
+        lpa_match = lpa_pat.findall(s)
+        if lpa_match:
+            vals = [float(num) for num, _ in lpa_match]
+            return max(vals) * 100000.0, currency or 'INR', vals
+        km_pat = re.compile(r'(\d+(?:\.\d+)?)\s*([km])\b')
+        for m in km_pat.findall(s):
+            mult = 1000.0 if m[1] == 'k' else 1000000.0
+            raw_nums.append(float(m[0]) * mult)
+        num_pat = re.compile(r'(\d[\d,]*\.?\d*)')
+        for n in num_pat.findall(s):
+            try:
+                raw_nums.append(float(n.replace(',', '')))
+            except Exception:
+                continue
+        if not raw_nums:
+            return None, currency, []
+        amt = max(raw_nums)
+        multiplier = 1.0
+        if any(x in s for x in ['per hour', '/hr', 'hourly']):
+            multiplier = 40 * 52
+        elif any(x in s for x in ['per day', '/day', 'daily']):
+            multiplier = 5 * 52
+        elif any(x in s for x in ['per week', '/week', 'weekly']):
+            multiplier = 52
+        elif any(x in s for x in ['per month', '/month', 'monthly']):
+            multiplier = 12
+        return amt * multiplier, currency, raw_nums$' in salary_text:
             currency = 'USD'
         elif 'eur' in s:
             currency = 'EUR'

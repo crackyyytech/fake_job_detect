@@ -5,94 +5,89 @@ Quick start script for Fake Job Detection System
 
 import os
 import sys
+import subprocess
+
 
 def check_requirements():
     """Check if all requirements are met"""
     print("Checking requirements...")
-    
-    # Check Python version
+
     if sys.version_info < (3, 8):
-        print("Python 3.8 or higher is required")
+        print("[FAIL] Python 3.8+ is required (found {}.{})".format(*sys.version_info[:2]))
         return False
-    print("Python version OK")
-    
-    # Check if virtual environment is activated
+    print(f"[OK]   Python {sys.version_info.major}.{sys.version_info.minor}")
+
     if not hasattr(sys, 'real_prefix') and not (hasattr(sys, 'base_prefix') and sys.base_prefix != sys.prefix):
-        print("Warning: Virtual environment not activated")
-        print("   Recommended: activate virtual environment first")
-    
-    # Check required packages
+        print("[WARN] Virtual environment not detected — consider activating one first")
+
     try:
         import flask
         import sklearn
         import nltk
-        print("Required packages installed")
+        print("[OK]   Required packages installed")
     except ImportError as e:
-        print(f"Missing package: {e.name}")
-        print("Run: pip install -r requirements.txt")
-        return False
-    
-    # Check NLTK data
-    try:
-        nltk.data.find('corpora/stopwords')
-        print("NLTK data available")
-    except LookupError:
-        print("Downloading NLTK data...")
-        nltk.download('stopwords', quiet=True)
-        nltk.download('punkt', quiet=True)
-        nltk.download('wordnet', quiet=True)
-        print("NLTK data downloaded")
-    
-    # Check model files
+        print(f"[FAIL] Missing package: {e.name}")
+        answer = input("       Install requirements now? [y/N]: ").strip().lower()
+        if answer == 'y':
+            subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-r', 'requirements.txt'])
+            print("[OK]   Packages installed — restarting checks")
+            import flask, sklearn, nltk  # noqa: F811
+        else:
+            print("       Run: pip install -r requirements.txt")
+            return False
+
+    import nltk
+    for corpus in ['corpora/stopwords', 'tokenizers/punkt', 'corpora/wordnet']:
+        try:
+            nltk.data.find(corpus)
+        except LookupError:
+            name = corpus.split('/')[-1]
+            print(f"[DL]   Downloading NLTK data: {name}")
+            nltk.download(name, quiet=True)
+    print("[OK]   NLTK data ready")
+
     if not os.path.exists('model/model.pkl'):
-        print("Model not found")
-        print("   Please train the model first:")
-        print("   jupyter notebook notebooks/training.ipynb")
-        return False
-    print("Model files found")
-    
-    # Check dataset
+        print("[WARN] model/model.pkl not found — running in rule-only mode")
+        print("       To train: python train_model.py")
+    else:
+        print("[OK]   Model files found")
+
     if not os.path.exists('dataset/fake_job_postings.csv'):
-        print("Dataset not found")
-        print("   Download from: https://www.kaggle.com/datasets/shivamb/real-or-fake-fake-jobposting-prediction")
-        print("   Place in: dataset/fake_job_postings.csv")
-        print("   (Not required for running the app, only for training)")
-    
+        print("[INFO] Dataset not found (only needed for training)")
+
     return True
 
+
 def main():
-    """Main function"""
     print("=" * 60)
-    print("Fake Job Detection System - Quick Start")
+    print("  JobGuard AI — Fake Job Detection System")
     print("=" * 60)
-    print()
-    
+
     if not check_requirements():
-        print()
-        print("Requirements check failed")
-        print("   Please fix the issues above and try again")
+        print("\n[FAIL] Fix the issues above and try again.")
         sys.exit(1)
-    
+
     print()
     print("=" * 60)
-    print("All checks passed!")
+    print("  All checks passed — starting server")
     print("=" * 60)
     print()
-    print("Starting Flask application...")
+    print("  Web UI   : http://localhost:5000")
+    print("  Dashboard: http://localhost:5000/dashboard")
+    print("  API docs : http://localhost:5000/api/health")
     print()
-    print("Access the application at:")
-    print("   http://localhost:5000")
-    print()
-    print("Press Ctrl+C to stop the server")
+    print("  Press Ctrl+C to stop")
     print("=" * 60)
     print()
-    
-    # Add backend to path and run app
+
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'backend'))
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
     from app import app
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    port = int(os.environ.get('PORT', 5000))
+    debug = os.environ.get('FLASK_DEBUG', 'true').lower() == 'true'
+    app.run(debug=debug, host='0.0.0.0', port=port)
+
 
 if __name__ == '__main__':
     main()

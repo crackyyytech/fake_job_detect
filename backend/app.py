@@ -450,6 +450,7 @@ def scans_feed():
     Recent scans feed for dashboards/alerts.
     Query params:
       - limit (default 25, max 200)
+      - page (default 1, 1-indexed)
       - risk_level (optional)
       - source (optional)
     """
@@ -457,6 +458,10 @@ def scans_feed():
         limit = request.args.get("limit", "25")
         limit = int(limit) if str(limit).isdigit() else 25
         limit = max(1, min(limit, 200))
+        page = request.args.get("page", "1")
+        page = int(page) if str(page).isdigit() else 1
+        page = max(1, page)
+        offset = (page - 1) * limit
         risk_level = (request.args.get("risk_level") or "").strip()
         source = (request.args.get("source") or "").strip()
 
@@ -483,11 +488,15 @@ def scans_feed():
             FROM scans
             {where_sql}
             ORDER BY id DESC
-            LIMIT ?
+            LIMIT ? OFFSET ?
             """,
-            (*params, limit),
+            (*params, limit, offset),
         )
         rows = cursor.fetchall()
+
+        # Total count for pagination metadata
+        cursor.execute(f"SELECT COUNT(*) FROM scans {where_sql}", params)
+        total = cursor.fetchone()[0]
         conn.close()
 
         import json
@@ -519,7 +528,12 @@ def scans_feed():
                 "suspicious_keywords": kws,
             })
 
-        return jsonify({"items": out})
+        return jsonify({"items": out, "pagination": {
+            "page": page,
+            "limit": limit,
+            "total": total,
+            "pages": max(1, -(-total // limit)),  # ceiling division
+        }})
     except Exception as e:
         return jsonify({'error': f'Error fetching scans: {str(e)}'}), 500
 
@@ -670,6 +684,61 @@ def export_csv():
         )
     except Exception as e:
         return jsonify({'error': f'Export error: {e}'}), 500
+
+
+@app.route('/api/feedback', methods=['POST'])
+def submit_feedback():
+    """
+    Accept user feedback on a scan result (false positive / false negative reporting).
+    Body: { "scan_id": int, "correct_label": "REAL JOB"|"FAKE JOB"|"SUSPICIOUS", "comment": str }
+    """
+    try:
+        data = request.get_json(silent=True)
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+
+        scan_id = data.get('scan_id')
+        correct_label = (data.get('correct_label') or '').strip().upper()
+        comment = (data.get('comment') or '')[:500]
+
+        if not scan_id or not isinstance(scan_id, int):
+            return jsonify({'error': 'scan_id (integer) is required'}), 400
+
+        valid_labels = {'REAL JOB', 'FAKE JOB', 'SUSPICIOUS'}
+        if correct_label not in valid_labels:
+            return jsonify({'error': f'correct_label must be one of: {", ".join(valid_labels)}'}), 400
+
+        conn = sqlite3.connect(DATABASE_PATH)
+        cursor = conn.cursor()
+
+        # Ensure feedback table exists
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS feedback (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                scan_id INTEGER NOT NULL,
+                correct_label TEXT NOT NULL,
+                comment TEXT,
+                timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
+
+        # Verify scan exists
+        cursor.execute('SELECT id FROM scans WHERE id = ?', (scan_id,))
+        if not cursor.fetchone():
+            conn.close()
+            return jsonify({'error': f'Scan {scan_id} not found'}), 404
+
+        cursor.execute(
+            'INSERT INTO feedback (scan_id, correct_label, comment) VALUES (?, ?, ?)',
+            (scan_id, correct_label, comment)
+        )
+        conn.commit()
+        conn.close()
+
+        logger.info(f"Feedback received: scan_id={scan_id}, label={correct_label}")
+        return jsonify({'ok': True, 'message': 'Feedback recorded. Thank you!'})
+    except Exception as e:
+        return jsonify({'error': f'Feedback error: {str(e)}'}), 500
 
 
 @app.route('/api/keywords/top')

@@ -7,7 +7,7 @@ const _esc = s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace
 
 function _throttle(fn,ms){let last=0,t=null;return(...a)=>{const now=Date.now(),rem=ms-(now-last);if(rem<=0){last=now;fn(...a);return;}if(!t)t=setTimeout(()=>{t=null;last=Date.now();fn(...a);},rem);};}
 
-function _site(){const h=location.hostname;if(h.includes("linkedin"))return"linkedin";if(h.includes("indeed"))return"indeed";if(h.includes("glassdoor"))return"glassdoor";if(h.includes("naukri"))return"naukri";if(h.includes("monster"))return"monster";if(h.includes("ziprecruiter"))return"ziprecruiter";return"web";}
+function _site(){const h=location.hostname;if(h.includes("linkedin"))return"linkedin";if(h.includes("indeed"))return"indeed";if(h.includes("glassdoor"))return"glassdoor";if(h.includes("naukri"))return"naukri";if(h.includes("monster"))return"monster";if(h.includes("ziprecruiter"))return"ziprecruiter";if(h.includes("upwork"))return"upwork";if(h.includes("freelancer"))return"freelancer";return"web";}
 
 function _extract(){
   const s=_site();
@@ -15,6 +15,8 @@ function _extract(){
   if(s==="indeed")return{title:_first(["h1.jobsearch-JobInfoHeader-title","h1"]),company:_first(["[data-testid='inlineHeader-companyName']"]),salary:_first(["[data-testid='jobsearch-JobMetadataHeader-item']"]),description:_first(["#jobDescriptionText","[data-testid='jobDescriptionText']"])};
   if(s==="glassdoor")return{title:_first(["[data-test='job-title']","h1"]),company:_first(["[data-test='employer-name']"]),salary:_first(["[data-test='detailSalary']"]),description:_first(["[data-test='jobDescriptionContent']","article"])};
   if(s==="naukri")return{title:_first(["h1",".styles_jd-header-title__rZwM1"]),company:_first([".styles_jd-header-comp-name__MvqAI a"]),salary:_first([".styles_jd-header-salary__s3hkR"]),description:_first([".styles_JDC__dang-inner-html__h0K4t",".job-desc"])};
+  if(s==="upwork")return{title:_first(["h1","[data-test='job-title']",".job-title"]),company:_first([".client-name","[data-test='client-name']"]),salary:_first([".budget","[data-test='budget']",".hourly-rate"]),description:_first(["[data-test='description']",".description","section.air3-card-section"])};
+  if(s==="freelancer")return{title:_first(["h1.PageProjectViewLogout-header-title","h1"]),company:_first([".PageProjectViewLogout-employer-name",".employer-name"]),salary:_first([".PageProjectViewLogout-budget",".budget-box"]),description:_first(["p.PageProjectViewLogout-description",".project-description"])};
   return{title:_first(["h1"]),company:_first([".company","[class*='company']"]),salary:_first([".salary","[class*='salary']"]),description:_first(["article","main","#job-description",".job-description",".description"])};
 }
 

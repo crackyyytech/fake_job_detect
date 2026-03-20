@@ -22,6 +22,10 @@
     "https://monster.com/*",
     "https://www.ziprecruiter.com/*",
     "https://ziprecruiter.com/*",
+    "https://www.upwork.com/*",
+    "https://upwork.com/*",
+    "https://www.freelancer.com/*",
+    "https://freelancer.com/*",
     "http://localhost:5000/*",
     "http://127.0.0.1:5000/*"
   ],
@@ -54,7 +58,11 @@
         "https://www.monster.com/jobs/*",
         "https://monster.com/jobs/*",
         "https://www.ziprecruiter.com/jobs/*",
-        "https://ziprecruiter.com/jobs/*"
+        "https://ziprecruiter.com/jobs/*",
+        "https://www.upwork.com/jobs/*",
+        "https://upwork.com/jobs/*",
+        "https://www.freelancer.com/projects/*",
+        "https://freelancer.com/projects/*"
       ],
       "js": ["content.js"],
       "run_at": "document_idle"
